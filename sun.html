@@ -453,11 +453,16 @@ function loop(now){
 cam.position.set(CEN.x+40,250,CEN.z+340);ctl.target.set(CEN.x,15,CEN.z);
 $('load').remove();
 setDate(S.date);
-/* 주소로 세대 바로 열기: sun.html?dong=301&ho=901 또는 #301-901 */
-{let dg='301',ho=901;try{const q=new URLSearchParams(location.search),h=(location.hash.match(/(\d{3})-(\d{3,4})/)||[]);
-  if(q.get('dong')){dg=q.get('dong');ho=+q.get('ho')||ho}else if(h[1]){dg=h[1];ho=+h[2]}}catch(e){}
- let b0=B.find(b=>b.dong===dg)||B.find(b=>b.dong==='301'),u0=b0.units.find(u=>u.line===ho%100)||b0.units[0];
- select(u0,Math.floor(ho/100)||9);}
+/* 주소로 세대 바로 열기: sun.html?dong=301&ho=901 · #301-901 · 홈페이지 매물: ?dong=305&type=84C&dir=남동&floor=중층 */
+{let dg='301',ho=901,q={};try{q=Object.fromEntries(new URLSearchParams(location.search));const h=(location.hash.match(/(\d{3})-(\d{3,4})/)||[]);
+  if(q.dong){dg=q.dong;ho=+q.ho||0}else if(h[1]){dg=h[1];ho=+h[2]}}catch(e){}
+ const b0=B.find(b=>b.dong===dg)||B.find(b=>b.dong==='301');
+ if(q.type&&!ho){
+   const T=q.type.toUpperCase(),c=b0.units.filter(u=>u.type===T),u0=c.find(u=>FACE[b0.dong][u.line-1]===q.dir)||c[0]||b0.units[0];
+   const fl=q.floor==='저층'?3:q.floor==='고층'?Math.max(13,Math.round((13+u0.fl)/2)):q.floor==='중층'?9:Math.round(u0.fl/2);
+   select(u0,Math.min(fl,u0.fl));
+   if(q.floor)$('msg').innerHTML=`<span style="color:var(--mute)">매물 위치 보호를 위해 같은 동·타입·향의 <b>${q.floor}(${Math.min(fl,u0.fl)}층)</b> 세대로 보여 드립니다. 정확한 호수는 상담 시 안내해 드려요.</span>`;
+ }else{const u0=b0.units.find(u=>u.line===ho%100)||b0.units[0];select(u0,Math.floor(ho/100)||9)}}
 $('tIn').value=S.min;update();
 requestAnimationFrame(loop);
 }
